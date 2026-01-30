@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>0xBitcoin ENS Store</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        h6 {
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .domain-select {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            background: white;
+            transition: border-color 0.3s;
+        }
+
+        .domain-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .status-available {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-unavailable {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-checking {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal-header {
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            color: #667eea;
+        }
+
+        .modal-body p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .network-warning {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .owned-names-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .owned-names-title {
+            text-align: center;
+            color: #667eea;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+        }
+
+        .owned-names-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .owned-name-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+
+        .owned-name-item:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .owned-name-text {
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+        }
+
+        .owned-name-link {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.9em;
+            transition: background 0.3s;
+        }
+
+        .owned-name-link:hover {
+            background: #5568d3;
+        }
+
+        .no-names-message {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛒🛒🛒</h1>
+        <h2>0xBitcoin ENS Store</h2>
+        <h6>Pay once, own forever. No recurring extension fees</h6>
+
+        <div id="connectSection" class="hidden">
+            <button class="btn btn-primary" onclick="connectWallet()">🔌 Connect Wallet 🔌</button>
+        </div>
+
+        <div id="networkWarning" class="network-warning hidden">
+            <h3>⚠️ Please switch to Ethereum Mainnet</h3>
+        </div>
+
+        <div id="mainSection" class="hidden">
+            <div class="search-box">
+                <input type="text" id="subdomainInput" class="search-input" placeholder="🔍 Search names here">
+                <select id="domainSelect" class="domain-select">
+                    <option value="0xbitcoin">.0xbitcoin.eth</option>
+                    <option value="erc918">.erc918.eth</option>
+                </select>
+            </div>
+
+            <div id="statusMessage" class="status-message hidden"></div>
+            <div id="loadingSpinner" class="hidden"><div class="loader"></div></div>
+
+            <div id="purchaseSection">
+                <button id="purchaseBtn" class="btn btn-primary" disabled onclick="showPurchaseModal()">Use the above field to search</button>
+                <button id="buyTokenBtn" class="btn btn-secondary hidden">Buy 0xBTC</button>
+                <button id="refreshBalanceBtn" class="btn btn-secondary hidden" onclick="refreshBalance()">🔄 Refresh Balance</button>
+            </div>
+
+            <div id="successSection" class="hidden">
+                <button class="btn btn-primary" onclick="viewOnENS()">View on ENS</button>
+                <button class="btn btn-secondary" onclick="setAsPrimary()">Set this as my primary name!</button>
+            </div>
+
+            <div id="reloadSection" class="hidden">
+                <button class="btn btn-primary" onclick="location.reload()">Reload the page to see your ENS or keep browsing</button>
+            </div>
+
+            <!-- Owned Names Section -->
+            <div id="ownedNamesSection" class="owned-names-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 class="owned-names-title" style="margin: 0;">📜 Your ENS Subdomains</h3>
+                    <button onclick="loadOwnedSubdomains()" style="background: #667eea; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.9em;">🔄 Refresh</button>
+                </div>
+                <div id="ownedNamesList" class="owned-names-list">
+                    <div class="no-names-message">Loading your subdomains...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <h6><a href="#" id="contractLink" target="_blank">Store Contract</a></h6>
+            <h6>75% of the revenue is paid to <a href="https://guild.0xbtc.io/" target="_blank">The Guild</a> stakers</h6>
+        </div>
+    </div>
+
+    <!-- Purchase Confirmation Modal -->
+    <div id="purchaseModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="closePurchaseModal()">&times;</span>
+                <h2 class="modal-title">Confirm Purchase</h2>
+            </div>
+            <div class="modal-body">
+                <p id="modalText"></p>
+                <p>You will receive full ownership of the subdomain</p>
+                <p>There will be an option to set this as your primary ENS name</p>
+            </div>
+            <div class="modal-footer">
+                <button id="confirmPurchaseBtn" class="btn btn-primary" onclick="executePurchase()">Confirm Purchase</button>
+                <button class="btn btn-secondary" onclick="closePurchaseModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script>
+        // Contract addresses
+        const ADDRESSES = {
+            xbtc: "0xB6eD7644C69416d67B522e20bC294A9a9B405B31",
+            store: "0x9F264605Cc2671dcC45B8135dBE5EdaE442DD145",
+            resolver: "0x4976fb03C32e5B8cfe2b6cCB31c09Ba78EBaBa41",
+            reverse: "0x084b1c3C81545d370f3634392De611CaaBFf8148",
+            null: "0x0000000000000000000000000000000000000000"
+        };
+
+        // Contract ABIs (minimal required functions)
+        const STORE_ABI = [{"inputs":[{"internalType":"bytes32","name":"label","type":"bytes32"},{"internalType":"string","name":"subdomain","type":"string"},{"internalType":"address","name":"resolver","type":"address"}],"name":"encodeData","outputs":[{"internalType":"bytes","name":"data","type":"bytes"}],"stateMutability":"pure","type":"function"},{"inputs":[{"internalType":"string","name":"label","type":"string"}],"name":"encodeLabel","outputs":[{"internalType":"bytes32","name":"encodedLabel","type":"bytes32"}],"stateMutability":"pure","type":"function"},{"inputs":[{"internalType":"bytes32","name":"label","type":"bytes32"}],"name":"getPrice","outputs":[{"internalType":"uint256","name":"price","type":"uint256"}],"stateMutability":"view","type":"function"}];
+
+        const XBTC_ABI = [{"constant":false,"inputs":[{"name":"spender","type":"address"},{"name":"tokens","type":"uint256"},{"name":"data","type":"bytes"}],"name":"approveAndCall","outputs":[{"name":"success","type":"bool"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[{"name":"tokenOwner","type":"address"}],"name":"balanceOf","outputs":[{"name":"balance","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"}];
+
+        const RESOLVER_ABI = [{"constant":false,"inputs":[{"internalType":"string","name":"name","type":"string"}],"name":"setName","outputs":[{"internalType":"bytes32","name":"","type":"bytes32"}],"payable":false,"stateMutability":"nonpayable","type":"function"}];
+
+        // Global variables
+        let provider;
+        let signer;
+        let account;
+        let chainId;
+        let currentSubdomain = "";
+        let currentDomain = "0xbitcoin";
+        let currentPrice = null;
+        let userBalance = null;
+
+        // Initialize
+        window.addEventListener('load', async () => {
+            document.getElementById('contractLink').href = `https://etherscan.io/address/${ADDRESSES.store}`;
+
+            if (typeof window.ethereum !== 'undefined') {
+                // Check if already connected
+                const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                if (accounts.length > 0) {
+                    await connectWallet();
+                } else {
+                    document.getElementById('connectSection').classList.remove('hidden');
+                }
+
+                // Listen for account changes
+                window.ethereum.on('accountsChanged', handleAccountsChanged);
+                window.ethereum.on('chainChanged', () => window.location.reload());
+
+                // Listen for window focus to refresh balance when user returns from buying 0xBTC
+                window.addEventListener('focus', handleWindowFocus);
+            } else {
+                alert('Please install MetaMask or another Web3 wallet to use this application');
+                document.getElementById('connectSection').classList.remove('hidden');
+            }
+        });
+
+        let lastFocusTime = Date.now();
+        async function handleWindowFocus() {
+            // Only refresh if user was away for more than 5 seconds (likely bought 0xBTC)
+            const now = Date.now();
+            if (account && provider && chainId === 1 && (now - lastFocusTime) > 5000) {
+                await refreshBalance();
+            }
+            lastFocusTime = now;
+        }
+
+        async function refreshBalance() {
+            if (!provider || !account || !currentSubdomain) return;
+
+            const refreshBalanceBtn = document.getElementById('refreshBalanceBtn');
+            const originalText = refreshBalanceBtn.textContent;
+
+            try {
+                refreshBalanceBtn.disabled = true;
+                refreshBalanceBtn.textContent = '🔄 Refreshing...';
+
+                const xbtcContract = new ethers.Contract(ADDRESSES.xbtc, XBTC_ABI, signer);
+                const balanceRaw = await xbtcContract.balanceOf(account);
+                const newBalance = parseFloat(ethers.utils.formatUnits(balanceRaw, 8));
+
+                // Show balance change notification
+                if (newBalance !== userBalance) {
+                    const diff = newBalance - userBalance;
+                    const message = diff > 0
+                        ? `✅ Balance increased by ${diff.toFixed(2)} 0xBTC!`
+                        : `Balance updated: ${newBalance.toFixed(2)} 0xBTC`;
+
+                    const statusMsg = document.getElementById('statusMessage');
+                    const originalClass = statusMsg.className;
+                    const originalContent = statusMsg.textContent;
+
+                    statusMsg.className = 'status-message status-available';
+                    statusMsg.textContent = message;
+                    statusMsg.classList.remove('hidden');
+
+                    setTimeout(() => {
+                        statusMsg.className = originalClass;
+                        statusMsg.textContent = originalContent;
+                    }, 3000);
+                }
+
+                userBalance = newBalance;
+
+                // Re-check availability to update the UI
+                await checkAvailability();
+
+                refreshBalanceBtn.disabled = false;
+                refreshBalanceBtn.textContent = originalText;
+            } catch (error) {
+                console.error('Error refreshing balance:', error);
+                refreshBalanceBtn.disabled = false;
+                refreshBalanceBtn.textContent = originalText;
+            }
+        }
+
+        async function connectWallet() {
+            try {
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                await provider.send("eth_requestAccounts", []);
+                signer = provider.getSigner();
+                account = await signer.getAddress();
+
+                const network = await provider.getNetwork();
+                chainId = network.chainId;
+
+                document.getElementById('connectSection').classList.add('hidden');
+
+                if (chainId !== 1) {
+                    document.getElementById('networkWarning').classList.remove('hidden');
+                    document.getElementById('mainSection').classList.add('hidden');
+                } else {
+                    document.getElementById('networkWarning').classList.add('hidden');
+                    document.getElementById('mainSection').classList.remove('hidden');
+                    initializeEventListeners();
+                    loadOwnedSubdomains();
+                }
+            } catch (error) {
+                console.error('Error connecting wallet:', error);
+                alert('Failed to connect wallet: ' + error.message);
+            }
+        }
+
+        async function loadOwnedSubdomains() {
+            const ownedNamesList = document.getElementById('ownedNamesList');
+            ownedNamesList.innerHTML = '<div class="no-names-message">🔍 Searching for your subdomains...</div>';
+
+            const ownedNames = new Map(); // Map to store name -> details
+
+            try {
+                // Check primary ENS name first
+                let primaryName = null;
+                try {
+                    const reverseName = await provider.lookupAddress(account);
+                    if (reverseName) {
+                        primaryName = reverseName;
+                    }
+                } catch (e) {
+                    console.log('No reverse record found');
+                }
+
+                // Query The Graph ENS subgraph for all domains owned by this address
+                const ENS_SUBGRAPH_URL = 'https://api.thegraph.com/subgraphs/name/ensdomains/ens';
+
+                const query = `{
+                    account(id: "${account.toLowerCase()}") {
+                        id
+                        domains {
+                            id
+                            name
+                        }
+                    }
+                }`;
+
+                console.log('Querying The Graph for ENS domains...');
+
+                const response = await fetch(ENS_SUBGRAPH_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query })
+                });
+
+                const data = await response.json();
+
+                if (data.data && data.data.account && data.data.account.domains) {
+                    const domains = data.data.account.domains;
+                    console.log(`Found ${domains.length} total domains`);
+
+                    // Filter for only 0xbitcoin.eth and erc918.eth subdomains
+                    domains.forEach(domain => {
+                        const name = domain.name;
+                        if (name && (name.endsWith('.0xbitcoin.eth') || name.endsWith('.erc918.eth'))) {
+                            const isPrimary = (primaryName === name);
+                            ownedNames.set(name, { isPrimary });
+                            console.log(`Found subdomain: ${name}${isPrimary ? ' (Primary)' : ''}`);
+                        }
+                    });
+                } else {
+                    console.log('No account data found from The Graph');
+                }
+
+                // Display results
+                if (ownedNames.size > 0) {
+                    const namesArray = Array.from(ownedNames.keys());
+                    ownedNamesList.innerHTML = namesArray.map(name => {
+                        const isPrimary = ownedNames.get(name).isPrimary;
+                        return `
+                            <div class="owned-name-item">
+                                <span class="owned-name-text">${name}${isPrimary ? ' ⭐' : ''}</span>
+                                <a href="https://app.ens.domains/name/${name}" target="_blank" class="owned-name-link">View on ENS →</a>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    ownedNamesList.innerHTML = '<div class="no-names-message">No subdomains found. Purchase one above!</div>';
+                }
+            } catch (error) {
+                console.error('Error loading owned subdomains:', error);
+                ownedNamesList.innerHTML = '<div class="no-names-message">Unable to load subdomains. Click refresh to try again.</div>';
+            }
+        }
+
+        function handleAccountsChanged(accounts) {
+            if (accounts.length === 0) {
+                location.reload();
+            } else {
+                connectWallet();
+            }
+        }
+
+        function initializeEventListeners() {
+            document.getElementById('subdomainInput').addEventListener('input', (e) => {
+                currentSubdomain = e.target.value.toLowerCase();
+                checkAvailability();
+            });
+
+            document.getElementById('domainSelect').addEventListener('change', (e) => {
+                currentDomain = e.target.value;
+                checkAvailability();
+            });
+        }
+
+        let checkTimeout;
+        async function checkAvailability() {
+            clearTimeout(checkTimeout);
+
+            const statusMsg = document.getElementById('statusMessage');
+            const purchaseBtn = document.getElementById('purchaseBtn');
+            const buyTokenBtn = document.getElementById('buyTokenBtn');
+            const refreshBalanceBtn = document.getElementById('refreshBalanceBtn');
+
+            if (!currentSubdomain || currentSubdomain.includes('.')) {
+                statusMsg.classList.add('hidden');
+                purchaseBtn.disabled = true;
+                purchaseBtn.textContent = 'Use the above field to search';
+                buyTokenBtn.classList.add('hidden');
+                refreshBalanceBtn.classList.add('hidden');
+                return;
+            }
+
+            statusMsg.className = 'status-message status-checking';
+            statusMsg.textContent = 'Checking availability...';
+            statusMsg.classList.remove('hidden');
+            purchaseBtn.disabled = true;
+
+            checkTimeout = setTimeout(async () => {
+                try {
+                    // Check ENS availability using provider
+                    const fullName = `${currentSubdomain}.${currentDomain}.eth`;
+                    let resolver;
+                    try {
+                        resolver = await provider.getResolver(fullName);
+                    } catch (e) {
+                        resolver = null;
+                    }
+
+                    const isAvailable = !resolver || resolver.address === ADDRESSES.null;
+
+                    if (isAvailable) {
+                        // Get price and balance
+                        const storeContract = new ethers.Contract(ADDRESSES.store, STORE_ABI, signer);
+                        const xbtcContract = new ethers.Contract(ADDRESSES.xbtc, XBTC_ABI, signer);
+
+                        const encodedLabel = await storeContract.encodeLabel(currentDomain);
+                        const priceRaw = await storeContract.getPrice(encodedLabel);
+                        currentPrice = parseFloat(ethers.utils.formatUnits(priceRaw, 8));
+
+                        const balanceRaw = await xbtcContract.balanceOf(account);
+                        userBalance = parseFloat(ethers.utils.formatUnits(balanceRaw, 8));
+
+                        statusMsg.className = 'status-message status-available';
+                        statusMsg.textContent = `✅ ${fullName} is available for ${currentPrice} 0xBTC!`;
+
+                        if (userBalance >= currentPrice) {
+                            purchaseBtn.disabled = false;
+                            purchaseBtn.textContent = `Purchase for ${currentPrice} 0xBTC`;
+                            buyTokenBtn.classList.add('hidden');
+                            refreshBalanceBtn.classList.add('hidden');
+                        } else {
+                            purchaseBtn.disabled = true;
+                            purchaseBtn.textContent = `${currentPrice} 0xBTC Required (You have ${userBalance.toFixed(2)})`;
+                            buyTokenBtn.classList.remove('hidden');
+                            buyTokenBtn.onclick = () => window.open('https://app.uniswap.org/explore/tokens/ethereum/0xb6ed7644c69416d67b522e20bc294a9a9b405b31?inputCurrency=NATIVE', '_blank');
+                            refreshBalanceBtn.classList.remove('hidden');
+                        }
+                    } else {
+                        statusMsg.className = 'status-message status-unavailable';
+                        statusMsg.textContent = `❌ ${fullName} is not available`;
+                        purchaseBtn.disabled = true;
+                        purchaseBtn.textContent = 'Not Available';
+                        buyTokenBtn.classList.add('hidden');
+                        refreshBalanceBtn.classList.add('hidden');
+                    }
+                } catch (error) {
+                    console.error('Error checking availability:', error);
+                    statusMsg.className = 'status-message status-unavailable';
+                    statusMsg.textContent = '❌ Error checking availability';
+                    purchaseBtn.disabled = true;
+                }
+            }, 500);
+        }
+
+        function showPurchaseModal() {
+            const modal = document.getElementById('purchaseModal');
+            const modalText = document.getElementById('modalText');
+            modalText.textContent = `You are about to buy ${currentSubdomain}.${currentDomain}.eth for a one time fee of ${currentPrice} 0xBTC`;
+            modal.style.display = 'block';
+        }
+
+        function closePurchaseModal() {
+            document.getElementById('purchaseModal').style.display = 'none';
+        }
+
+        async function executePurchase() {
+            const confirmBtn = document.getElementById('confirmPurchaseBtn');
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Processing...';
+
+            try {
+                const storeContract = new ethers.Contract(ADDRESSES.store, STORE_ABI, signer);
+                const xbtcContract = new ethers.Contract(ADDRESSES.xbtc, XBTC_ABI, signer);
+
+                const encodedLabel = await storeContract.encodeLabel(currentDomain);
+                const encodedData = await storeContract.encodeData(encodedLabel, currentSubdomain, ADDRESSES.resolver);
+                const price = await storeContract.getPrice(encodedLabel);
+
+                const tx = await xbtcContract.approveAndCall(ADDRESSES.store, price, encodedData);
+
+                closePurchaseModal();
+                document.getElementById('mainSection').classList.add('hidden');
+                document.getElementById('loadingSpinner').classList.remove('hidden');
+
+                const receipt = await tx.wait();
+
+                document.getElementById('loadingSpinner').classList.add('hidden');
+
+                if (receipt.status === 1) {
+                    alert('✅ Purchase successful!');
+                    document.getElementById('purchaseSection').classList.add('hidden');
+                    document.getElementById('successSection').classList.remove('hidden');
+                    document.getElementById('mainSection').classList.remove('hidden');
+
+                    // Refresh the owned subdomains list
+                    setTimeout(() => loadOwnedSubdomains(), 2000);
+                } else {
+                    alert('❌ Transaction failed');
+                    document.getElementById('mainSection').classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Purchase error:', error);
+                alert('Error: ' + (error.message || 'Transaction failed'));
+                closePurchaseModal();
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Confirm Purchase';
+            }
+        }
+
+        function viewOnENS() {
+            window.open(`https://app.ens.domains/name/${currentSubdomain}.${currentDomain}.eth/details`, '_blank');
+        }
+
+        async function setAsPrimary() {
+            try {
+                const resolverContract = new ethers.Contract(ADDRESSES.reverse, RESOLVER_ABI, signer);
+                const fullName = `${currentSubdomain}.${currentDomain}.eth`;
+
+                const tx = await resolverContract.setName(fullName);
+
+                document.getElementById('successSection').classList.add('hidden');
+                document.getElementById('loadingSpinner').classList.remove('hidden');
+
+                const receipt = await tx.wait();
+
+                document.getElementById('loadingSpinner').classList.add('hidden');
+
+                if (receipt.status === 1) {
+                    alert('✅ Primary name set successfully!');
+                    document.getElementById('reloadSection').classList.remove('hidden');
+                } else {
+                    alert('❌ Transaction failed');
+                    document.getElementById('successSection').classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Error setting primary name:', error);
+                alert('Error: ' + (error.message || 'Transaction failed'));
+                document.getElementById('loadingSpinner').classList.add('hidden');
+                document.getElementById('successSection').classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
